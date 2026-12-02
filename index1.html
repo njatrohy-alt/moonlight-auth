@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>شات ومنتديات ضوء القمر</title>
+<style>
+  body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#fff;color:#222}
+  .box{max-width:520px;margin:0 auto;padding:24px}
+  h1{font-size:24px;border-bottom:1px solid #ddd;padding-bottom:16px}
+  p{font-size:18px;line-height:1.9}
+  button{background:#0d47a1;color:#fff;border:0;border-radius:6px;padding:14px 28px;font-size:18px;cursor:pointer;margin-top:12px}
+  input{width:100%;box-sizing:border-box;padding:12px;font-size:16px;margin:10px 0;border:1px solid #bbb;border-radius:6px}
+</style>
+</head>
+<body>
+<div class="box" id="app"></div>
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script>
+firebase.initializeApp({
+  apiKey: "AIzaSyD2h5ofP6IvOnxbvkJQdZ_ioHkBIJQv_2U",
+  authDomain: "moonlight-ddd29.firebaseapp.com",
+  projectId: "moonlight-ddd29"
+});
+var auth = firebase.auth();
+var q = new URLSearchParams(location.search);
+var mode = q.get('mode'), code = q.get('oobCode');
+var app = document.getElementById('app');
+
+function show(title, text) {
+  app.innerHTML = '<h1></h1><p></p><div id="x"></div>';
+  app.querySelector('h1').textContent = title;
+  app.querySelector('p').textContent = text;
+  return app.querySelector('#x');
+}
+function btn(parent, label, fn) {
+  var b = document.createElement('button');
+  b.textContent = label; b.onclick = fn; parent.appendChild(b); return b;
+}
+function bad() {
+  show('تعذر إكمال العملية', 'الرابط منتهي أو استُخدم من قبل. اطلب رابطاً جديداً من التطبيق.');
+}
+
+if (!code) {
+  show('رابط غير صالح', 'افتح الرابط من رسالة البريد مباشرة.');
+} else if (mode === 'verifyEmail') {
+  var x = show('تحقق من عنوان بريدك الإلكتروني',
+               'قم بتأمين حسابك عن طريق التحقق من عنوان بريدك الإلكتروني.');
+  btn(x, 'اضغط هنا', function () {
+    auth.applyActionCode(code).then(function () {
+      show('تم التحقق بنجاح', 'ارجع للتطبيق وسجل الدخول');
+    }).catch(bad);
+  });
+} else if (mode === 'resetPassword') {
+  auth.verifyPasswordResetCode(code).then(function (email) {
+    var x = show('إعادة تعيين كلمة المرور', 'أدخل كلمة مرور جديدة للحساب: ' + email);
+    var inp = document.createElement('input');
+    inp.type = 'password'; inp.placeholder = 'كلمة المرور الجديدة';
+    x.appendChild(inp);
+    btn(x, 'حفظ', function () {
+      if (inp.value.length < 6) { alert('كلمة المرور يجب ألا تقل عن 6 أحرف'); return; }
+      auth.confirmPasswordReset(code, inp.value).then(function () {
+        show('تم تغيير كلمة المرور', 'ارجع للتطبيق وسجل الدخول بكلمة المرور الجديدة');
+      }).catch(bad);
+    });
+  }).catch(bad);
+} else {
+  show('رابط غير صالح', '');
+}
+</script>
+</body>
+</html>
